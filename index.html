@@ -908,7 +908,8 @@
 
       const groups = {};
       filtered.forEach(e => {
-        const k = e.date || '未指定日期';
+        const isPreTrip = e.date && trip.startDate && e.date < trip.startDate;
+        const k = isPreTrip ? '行前' : (e.date || '未指定日期');
         if (!groups[k]) groups[k] = [];
         groups[k].push(e);
       });
@@ -921,9 +922,9 @@
         listEl.innerHTML = keys.map(date => {
           const items = groups[date];
           const daySum = items.reduce((s, e) => s + Number(e.amountInMain || 0), 0);
-          const dayLabel = calcDayLabel(date, trip.startDate);
+          const dayLabel = date === '行前' ? '行前' : `${date}（${calcDayLabel(date, trip.startDate)}）`;
           return `<div class="card">
-            <div class="day-header"><span>${date}（${dayLabel}）</span><span>${fmt(daySum)} ${trip.currency}</span></div>
+            <div class="day-header"><span>${dayLabel}</span><span>${fmt(daySum)} ${trip.currency}</span></div>
             ${items.map(e => `
               <div class="exp-item">
                 <div style="flex:1;">
