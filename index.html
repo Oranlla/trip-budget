@@ -441,6 +441,11 @@
           </div>
           <label>行程表網址（外接連結，選填）</label>
           <input type="url" id="setItineraryUrl" placeholder="https://...">
+          <label>旅程狀態</label>
+          <select id="setStatus">
+            <option value="進行中">進行中</option>
+            <option value="已結束">已結束</option>
+          </select>
 
           <button class="btn-primary" style="width:100%;margin-top:14px;" onclick="saveTripSettings()">儲存旅程設定</button>
         </div>
@@ -976,6 +981,7 @@
       document.getElementById('setStartDate').value = trip.startDate || '';
       document.getElementById('setEndDate').value = trip.endDate || '';
       document.getElementById('setItineraryUrl').value = trip.itineraryUrl || '';
+      document.getElementById('setStatus').value = trip.status || '進行中';
     }
 
     function saveTripSettings() {
@@ -989,6 +995,7 @@
       trip.startDate = document.getElementById('setStartDate').value;
       trip.endDate = document.getElementById('setEndDate').value;
       trip.itineraryUrl = document.getElementById('setItineraryUrl').value.trim();
+      trip.status = document.getElementById('setStatus').value || '進行中';
 
       saveLocalData();
       enqueueAction('upsertTrip', trip);
