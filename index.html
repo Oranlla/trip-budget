@@ -363,7 +363,10 @@
         <div class="card" id="budgetCard"></div>
         <div class="card" id="itineraryCard"></div>
         <div class="card">
-          <div class="card-title">分類佔比</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div class="card-title" style="margin:0;">分類佔比</div>
+            <button type="button" id="catCurToggle" class="btn-ghost btn-sm" onclick="toggleCatCurrency()"></button>
+          </div>
           <div id="catChart"></div>
         </div>
       </section>
@@ -540,6 +543,12 @@
     let selectedCategory = '餐飲';
     let selectedPayment = '現金';
     let filterCategory = '全部';
+    let catCurrencyMode = 'main'; // 'main' = 當地幣, 'home' = 本國幣
+
+    function toggleCatCurrency() {
+      catCurrencyMode = catCurrencyMode === 'main' ? 'home' : 'main';
+      renderAll();
+    }
     let appPassword = localStorage.getItem(PWD_KEY) || '';
     let isSyncing = false;
 
@@ -818,12 +827,20 @@
         </div>`;
       }
 
-      // 總覽：分類佔比
+      // 總覽：分類佔比（支援當地幣／本國幣切換）
+      const isHome = catCurrencyMode === 'home';
+      const displayCur = isHome ? trip.homeCurrency : trip.currency;
+      const toggleBtn = document.getElementById('catCurToggle');
+      if (toggleBtn) {
+        toggleBtn.textContent = `切換為 ${isHome ? trip.currency : trip.homeCurrency}`;
+      }
+
       document.getElementById('catChart').innerHTML = CATEGORIES.map(c => {
-        const catSum = tripExps.filter(e => e.category === c.name).reduce((s, e) => s + Number(e.amountInMain || 0), 0);
-        const catPct = spent > 0 ? Math.round((catSum / spent) * 100) : 0;
+        const catSumMain = tripExps.filter(e => e.category === c.name).reduce((s, e) => s + Number(e.amountInMain || 0), 0);
+        const catPct = spent > 0 ? Math.round((catSumMain / spent) * 100) : 0;
+        const displaySum = isHome ? catSumMain * (Number(trip.rate) || 1) : catSumMain;
         return `<div class="cat-bar-row">
-          <div class="cat-bar-label"><span>${c.name}</span><span>${fmt(catSum)} (${catPct}%)</span></div>
+          <div class="cat-bar-label"><span>${c.name}</span><span>${displayCur} ${fmt(displaySum)} (${catPct}%)</span></div>
           <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${catPct}%;background:${c.color};"></div></div>
         </div>`;
       }).join('');
