@@ -399,7 +399,10 @@
           <label>付款方式</label>
           <div id="payChoices" class="grid-4"></div>
 
-          <button class="btn-accent" style="width:100%;margin-top:16px;" onclick="submitExpense()">新增這筆花費</button>
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button id="cancelEditBtn" class="btn-ghost" style="display:none;flex:1;" onclick="cancelEditExpense()">取消編輯</button>
+            <button id="submitExpBtn" class="btn-accent" style="flex:2;" onclick="submitExpense()">新增這筆花費</button>
+          </div>
           <div id="addSuccessMsg" style="color:#15803d;font-size:0.88rem;font-weight:600;text-align:center;margin-top:8px;min-height:1.2em;"></div>
           
         </div>
@@ -543,6 +546,36 @@
     let selectedCategory = '餐飲';
     let selectedPayment = '現金';
     let filterCategory = '全部';
+    let editingExpenseId = null; // 記錄目前正在編輯的 Expense_ID（null 代表新增模式）
+
+    function editExpense(id) {
+      const target = expenses.find(e => e.id === id);
+      if (!target) return;
+
+      editingExpenseId = id;
+      document.getElementById('expDate').value = target.date || '';
+      document.getElementById('expCurrency').value = target.currency || getCurrentTrip().currency;
+      document.getElementById('expAmount').value = target.amount || '';
+      document.getElementById('expTitle').value = target.title || '';
+      selectedCategory = target.category || '餐飲';
+      selectedPayment = target.payment || '現金';
+      initChoiceButtons();
+      updateConvertPreview();
+
+      document.getElementById('submitExpBtn').textContent = '儲存修改';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+      switchPage('add');
+    }
+
+    function cancelEditExpense() {
+      editingExpenseId = null;
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('submitExpBtn').textContent = '新增這筆花費';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      updateConvertPreview();
+    }
     let catCurrencyMode = 'main'; // 'main' = 當地幣, 'home' = 本國幣
 
     function toggleCatCurrency() {
@@ -892,7 +925,10 @@
                 </div>
                 <div style="text-align:right;">
                   <div><strong>${fmt(e.amount)}</strong> ${e.currency}</div>
-                  <button class="btn-danger btn-sm" style="padding:3px 8px;margin-top:4px;" onclick="deleteExpense('${e.id}')">刪除</button>
+                  <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:4px;">
+                    <button class="btn-ghost btn-sm" style="padding:3px 8px;" onclick="editExpense('${e.id}')">編輯</button>
+                    <button class="btn-danger btn-sm" style="padding:3px 8px;" onclick="deleteExpense('${e.id}')">刪除</button>
+                  </div>
                 </div>
               </div>
             `).join('')}
@@ -929,8 +965,9 @@
       const title = document.getElementById('expTitle').value.trim() || selectedCategory;
       const amountInMain = currency === trip.currency ? amount : (trip.rate > 0 ? amount / trip.rate : 0);
 
-      const newExp = {
-        id: 'E' + Date.now(),
+      const isEditing = Boolean(editingExpenseId);
+      const expObj = {
+        id: isEditing ? editingExpenseId : 'E' + Date.now(),
         tripId: trip.id,
         date,
         dayLabel: calcDayLabel(date, trip.startDate),
@@ -942,19 +979,27 @@
         payment: selectedPayment
       };
 
-      expenses.push(newExp);
-      saveLocalData();
-      enqueueAction('addExpense', newExp);
+      if (isEditing) {
+        const idx = expenses.findIndex(e => e.id === editingExpenseId);
+        if (idx !== -1) expenses[idx] = expObj;
+        saveLocalData();
+        enqueueAction('updateExpense', expObj);
+        cancelEditExpense();
+      } else {
+        expenses.push(expObj);
+        saveLocalData();
+        enqueueAction('addExpense', expObj);
+        document.getElementById('expAmount').value = '';
+        document.getElementById('expTitle').value = '';
+        updateConvertPreview();
+      }
 
-      document.getElementById('expAmount').value = '';
-      document.getElementById('expTitle').value = '';
-      updateConvertPreview();
       renderAll();
 
       // 停留在記帳頁面並顯示成功提示（2 秒後自動清除）
       const msgEl = document.getElementById('addSuccessMsg');
       if (msgEl) {
-        msgEl.textContent = `已新增：${title}（${fmt(amount)} ${currency}）`;
+        msgEl.textContent = `${isEditing ? '已修改' : '已新增'}：${title}（${fmt(amount)} ${currency}）`;
         setTimeout(() => { msgEl.textContent = ''; }, 2000);
       }
     }
