@@ -808,8 +808,15 @@
         <div class="money-sub">約 ${trip.homeCurrency} ${fmt(remain * trip.rate)}</div>
         <div class="progress-bg"><div class="progress-fill ${remain < 0 ? 'over' : ''}" style="width:${pct}%"></div></div>
         <div class="stats-row">
-          <div class="stat-box">已花費<br><strong>${fmt(spent)}</strong> ${trip.currency}</div>
-          <div class="stat-box">建議每日上限<br><strong>${fmt(perDay)}</strong> ${trip.currency}</div>
+          <div class="stat-box">
+            已花費<br>
+            <strong>${fmt(spent)}</strong> ${trip.currency}
+            <div class="money-sub" style="margin-top:2px;">約 ${trip.homeCurrency} ${fmt(spent * (Number(trip.rate) || 1))}</div>
+          </div>
+          <div class="stat-box">
+            建議每日上限<br>
+            <strong>${fmt(perDay)}</strong> ${trip.currency}
+          </div>
         </div>
       `;
 
