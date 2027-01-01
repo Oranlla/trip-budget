@@ -829,8 +829,8 @@
       const trip = getCurrentTrip();
       if (!trip) return;
 
-      // 頂部旅程選單
-      document.getElementById('tripSelect').innerHTML = trips.map(t =>
+      // 頂部旅程選單（最新建立的行程排在最上方）
+      document.getElementById('tripSelect').innerHTML = trips.slice().reverse().map(t =>
         `<option value="${t.id}" ${t.id === currentTripId ? 'selected' : ''}>${t.name}</option>`
       ).join('');
 
@@ -1118,7 +1118,7 @@
       if (!confirm(`確定要刪除「${trip.name}」以及其所有花費紀錄嗎？`)) return;
       trips = trips.filter(t => t.id !== trip.id);
       expenses = expenses.filter(e => e.tripId !== trip.id);
-      currentTripId = trips[0].id;
+      currentTripId = trips[trips.length - 1].id;
       saveLocalData();
       enqueueAction('deleteTrip', { id: trip.id });
       renderAll();
