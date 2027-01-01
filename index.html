@@ -932,6 +932,7 @@
       if (msgEl) {
         msgEl.textContent = `已新增：${title}（${fmt(amount)} ${currency}）`;
         setTimeout(() => { msgEl.textContent = ''; }, 2000);
+      }
     }
 
     function deleteExpense(id) {
