@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-expense-v1';
+const CACHE_NAME = 'travel-expense-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 // 安裝時將網頁核心檔案存入本機快取
@@ -19,10 +19,16 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
-// 攔截請求：非 API 請求優先讀取快取，離線時也能秒開網頁
+// 網路優先：有網路時抓最新版並更新快取，離線時自動讀取本機快取
 self.addEventListener('fetch', (e) => {
-  if (e.request.url.includes('script.google.com')) return; // Google API 不快取，交由前端佇列處理
+  if (e.request.url.includes('script.google.com')) return;
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
