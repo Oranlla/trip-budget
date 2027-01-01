@@ -263,14 +263,14 @@
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     /* ================= 電腦版寬螢幕響應式優化 (900px 以上) ================= */
-    @media (min-width: 900px) {
+    @media (min-width: 1000px) {
       html {
         font-size: 18px; /* 預設為 16px，可視喜好微調為 18px ~ 20px */
       }
       
+      body {
         padding-bottom: 84px;
       }
-
       /* 頂部旅程切換列：限制寬度並置中，避免下拉選單被拉太長 */
       .topbar {
         max-width: 1080px;
