@@ -83,6 +83,8 @@
     }
     .topbar select {
       flex: 1;
+      width: 100%;           /* 確保在各種手機瀏覽器上預設撐滿 */
+      min-width: 0;          /* 避免 Flex 子元素尺寸計算異常 */
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -890,7 +892,7 @@
       } else {
         itiEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="money-sub">尚未設定外部行程表網址</span>
-          <button class="btn-ghost btn-sm" onclick="switchPage('settings')">前往設定</button>
+          <button class="btn-ghost btn-sm" onclick="switchPage('settings')">設定</button>
         </div>`;
       }
 
