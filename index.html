@@ -225,7 +225,22 @@
 
     /* 分類佔比條 */
     .cat-bar-row { margin-bottom: 8px; font-size: 0.85rem; }
-    .cat-bar-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .cat-bar-label {
+      display: grid;
+      grid-template-columns: 1fr auto 52px; /* 左：分類名｜中：金額(靠右)｜右：百分比(固定寬度靠右) */
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .cat-amt {
+      text-align: right;
+      font-variant-numeric: tabular-nums; /* 讓數字寬度一致，對齊更工整 */
+    }
+    .cat-pct {
+      text-align: right;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
     .cat-bar-bg { height: 7px; background: #efe6d8; border-radius: 999px; overflow: hidden; }
     .cat-bar-fill { height: 100%; border-radius: 999px; }
 
@@ -922,7 +937,11 @@
         const catPct = spent > 0 ? Math.round((catSumMain / spent) * 100) : 0;
         const displaySum = isHome ? catSumMain * (Number(trip.rate) || 1) : catSumMain;
         return `<div class="cat-bar-row">
-          <div class="cat-bar-label"><span>${c.name}</span><span>${displayCur} ${fmt(displaySum)} (${catPct}%)</span></div>
+          <div class="cat-bar-label">
+            <span>${c.name}</span>
+            <span class="cat-amt">${displayCur} ${fmt(displaySum)}</span>
+            <span class="cat-pct">(${catPct}%)</span>
+          </div>
           <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${catPct}%;background:${c.color};"></div></div>
         </div>`;
       }).join('');
