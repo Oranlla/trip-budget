@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>出國記帳本</title>
+  <title>旅行記帳本</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#0f172a">
   <style>
@@ -255,14 +255,92 @@
       overflow-y: auto;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* ================= 電腦版寬螢幕響應式優化 (900px 以上) ================= */
+    @media (min-width: 900px) {
+      body {
+        padding-bottom: 32px;
+      }
+
+      /* 頂部旅程切換列：限制寬度並置中，避免下拉選單被拉太長 */
+      .topbar {
+        max-width: 1080px;
+        margin: 16px auto 0;
+        border: 1px solid var(--border);
+        border-radius: 14px 14px 0 0;
+        position: static;
+      }
+      .topbar select {
+        max-width: 340px;
+      }
+
+      /* 導覽列從「底部固定」改到「頂部置中連結列」 */
+      .bottom-nav {
+        position: static;
+        max-width: 1080px;
+        margin: 0 auto 16px;
+        height: 48px;
+        border: 1px solid var(--border);
+        border-top: none;
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      }
+      .nav-btn.active {
+        border-top: none;
+        border-bottom: 2.5px solid var(--accent);
+        background: #f8fafc;
+      }
+
+      /* 主內容區加寬至 1080px */
+      .container {
+        max-width: 1080px;
+        padding: 0;
+      }
+
+      /* 「總覽」改為左右雙欄（左：預算與行程表，右：分類佔比） */
+      #page-overview.active {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      #page-overview .card {
+        margin-bottom: 0;
+      }
+      #page-overview #itineraryCard {
+        grid-column: 1;
+      }
+      #page-overview > .card:last-child {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+
+      /* 「明細」的分天卡片改為雙欄並排，一次看更多天 */
+      #expenseList {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      #expenseList .card {
+        margin-bottom: 0;
+      }
+
+      /* 「記帳」與「設定」表單在電腦上置中保持好讀寬度 */
+      #page-add .card,
+      #page-settings .card {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
   </style>
 </head>
 <body>
 
   <!-- ================= 密碼驗證登入畫面 ================= -->
   <div id="loginScreen">
-    <h2>🔐 出國記帳本</h2>
-    <p>請輸入管理密碼以載入帳本</p>
+    <h2>旅行記帳本</h2>
+    <p>輸入密碼</p>
     <input type="password" id="pwdInput" placeholder="輸入密碼" onkeydown="if(event.key==='Enter') handleLogin()">
     <button class="btn-primary" style="width:100%;" onclick="handleLogin()">解鎖進入</button>
     <div id="loginErr"></div>
