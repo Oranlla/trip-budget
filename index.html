@@ -1118,7 +1118,7 @@
       if (!confirm(`確定要刪除「${trip.name}」以及其所有花費紀錄嗎？`)) return;
       trips = trips.filter(t => t.id !== trip.id);
       expenses = expenses.filter(e => e.tripId !== trip.id);
-      currentTripId = trips[trips.length - 1].id;
+      currentTripId = trips[0].id;
       saveLocalData();
       enqueueAction('deleteTrip', { id: trip.id });
       renderAll();
