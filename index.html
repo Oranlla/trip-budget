@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>出國記帳本</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --suica: #16a34a;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+
+    /* 隱藏數字輸入框預設微調箭頭 */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* 登入畫面 */
+    #loginScreen {
+      max-width: 360px;
+      margin: 80px auto;
+      padding: 28px 24px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    #loginScreen h2 { margin: 0 0 8px; }
+    #loginScreen p { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
+    #loginScreen input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    #loginErr { color: var(--danger); font-size: 0.88rem; min-height: 1.2em; margin-top: 8px; }
+
+    /* 頂部旅程切換列 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .topbar select {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #fff;
+    }
+    .sync-badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .sync-badge.offline { background: #fef3c7; color: #b45309; }
+    .sync-badge.ok { background: #dcfce7; color: #15803d; }
+
+    /* 主要內容區 */
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-weight: 700; font-size: 0.95rem; margin: 0 0 10px; }
+
+    /* 按鈕與表單 */
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-ghost { background: #f1f5f9; color: var(--text); }
+    .btn-sm { padding: 7px 10px; font-size: 0.85rem; }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="number"], input[type="date"], input[type="url"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    /* 預算進度條 */
+    .money-big { font-size: 1.75rem; font-weight: 800; margin: 4px 0; }
+    .money-sub { font-size: 0.85rem; color: var(--muted); }
+    .progress-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+    .progress-fill.over { background: var(--danger); }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.88rem; }
+    .stat-box { background: #f8fafc; padding: 10px; border-radius: 10px; }
+
+    /* 分類與付款方式按鈕網格 */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .choice-btn {
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 10px 6px;
+      border: 1.5px solid transparent;
+    }
+    .choice-btn.active {
+      background: #eff6ff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .choice-btn.suica.active {
+      background: #f0fdf4;
+      border-color: var(--suica);
+      color: var(--suica);
+    }
+
+    /* 明細列表 */
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .filter-chip.active { background: var(--primary); color: #fff; }
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .exp-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      gap: 8px;
+    }
+    .exp-item:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .badge.suica { background: #dcfce7; color: var(--suica); font-weight: 700; }
+
+    /* 分類佔比條 */
+    .cat-bar-row { margin-bottom: 8px; font-size: 0.85rem; }
+    .cat-bar-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .cat-bar-bg { height: 7px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .cat-bar-fill { height: 100%; border-radius: 999px; }
+
+    /* 底部純文字導覽列 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border-radius: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .nav-btn.active { color: var(--accent); border-top: 2.5px solid var(--accent); }
+
+    /* 彈出視窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 密碼驗證登入畫面 ================= -->
+  <div id="loginScreen">
+    <h2>🔐 出國記帳本</h2>
+    <p>請輸入管理密碼以載入帳本</p>
+    <input type="password" id="pwdInput" placeholder="輸入密碼" onkeydown="if(event.key==='Enter') handleLogin()">
+    <button class="btn-primary" style="width:100%;" onclick="handleLogin()">解鎖進入</button>
+    <div id="loginErr"></div>
+  </div>
+
+  <!-- ================= 主應用程式 ================= -->
+  <div id="appContent" style="display:none;">
+    <header class="topbar">
+      <select id="tripSelect" onchange="switchTrip(this.value)"></select>
+      <span id="syncBadge" class="sync-badge">本機</span>
+      <button class="btn-primary btn-sm" onclick="openNewTripModal()">＋ 新增</button>
+    </header>
+
+    <main class="container">
+      <!-- 1. 總覽 -->
+      <section id="page-overview" class="page active">
+        <div class="card" id="budgetCard"></div>
+        <div class="card" id="itineraryCard"></div>
+        <div class="card">
+          <div class="card-title">分類佔比</div>
+          <div id="catChart"></div>
+        </div>
+      </section>
+
+      <!-- 2. 記帳 -->
+      <section id="page-add" class="page">
+        <div class="card">
+          <div class="card-title">新增消費</div>
+          <div class="row-2">
+            <div>
+              <label>日期</label>
+              <input type="date" id="expDate">
+            </div>
+            <div>
+              <label>幣值</label>
+              <select id="expCurrency" onchange="updateConvertPreview()"></select>
+            </div>
+          </div>
+
+          <label>金額</label>
+          <input type="number" id="expAmount" inputmode="decimal" placeholder="輸入金額" oninput="updateConvertPreview()">
+          <div id="convertPreview" class="money-sub" style="margin-top:4px;min-height:1.2em;"></div>
+
+          <label>項目名稱</label>
+          <input type="text" id="expTitle" placeholder="例如：一蘭拉麵、西瓜卡加值">
+
+          <label>分類</label>
+          <div id="catChoices" class="grid-3"></div>
+
+          <label>付款方式</label>
+          <div id="payChoices" class="grid-4"></div>
+
+          <button class="btn-accent" style="width:100%;margin-top:16px;" onclick="submitExpense()">新增這筆花費</button>
+        </div>
+      </section>
+
+      <!-- 3. 明細 -->
+      <section id="page-list" class="page">
+        <div id="filterRow" class="filter-row"></div>
+        <div id="expenseList"></div>
+      </section>
+
+      <!-- 4. 設定 -->
+      <section id="page-settings" class="page">
+        <div class="card">
+          <div class="card-title">目前旅程設定</div>
+          <label>旅遊名稱</label>
+          <input type="text" id="setTripName">
+          <div class="row-2">
+            <div>
+              <label>當地主幣值</label>
+              <input type="text" id="setCurrency" placeholder="JPY">
+            </div>
+            <div>
+              <label>本國幣值</label>
+              <input type="text" id="setHomeCurrency" placeholder="TWD">
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>匯率（1 當地幣 = ? 本國幣）</label>
+              <input type="number" step="0.0001" id="setRate">
+            </div>
+            <div>
+              <label>總預算（當地幣）</label>
+              <input type="number" id="setBudget">
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>出發日期</label>
+              <input type="date" id="setStartDate">
+            </div>
+            <div>
+              <label>回程日期</label>
+              <input type="date" id="setEndDate">
+            </div>
+          </div>
+          <label>行程表網址（外接連結，選填）</label>
+          <input type="url" id="setItineraryUrl" placeholder="https://...">
+
+          <button class="btn-primary" style="width:100%;margin-top:14px;" onclick="saveTripSettings()">儲存旅程設定</button>
+        </div>
+
+        <div class="card" style="display:flex;gap:10px;justify-content:space-between;">
+          <button class="btn-ghost" style="flex:1;" onclick="logoutApp()">登出密碼</button>
+          <button class="btn-danger" style="flex:1;" onclick="deleteCurrentTrip()">刪除此旅程</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部純文字導覽列 -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-page="overview" onclick="switchPage('overview')">總覽</button>
+      <button class="nav-btn" data-page="add" onclick="switchPage('add')">記帳</button>
+      <button class="nav-btn" data-page="list" onclick="switchPage('list')">明細</button>
+      <button class="nav-btn" data-page="settings" onclick="switchPage('settings')">設定</button>
+    </nav>
+  </div>
+
+  <!-- ================= 新增旅程 Modal ================= -->
+  <div id="newTripModal" class="modal-overlay" onclick="if(event.target===this) closeNewTripModal()">
+    <div class="modal">
+      <div class="card-title">新增旅程</div>
+      <label>旅遊名稱</label>
+      <input type="text" id="newTripName" placeholder="例如：2027 韓國首爾行">
+      <div class="row-2">
+        <div>
+          <label>當地主幣值</label>
+          <input type="text" id="newTripCurrency" value="JPY">
+        </div>
+        <div>
+          <label>本國幣值</label>
+          <input type="text" id="newTripHome" value="TWD">
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>匯率（1 當地幣 = ? 本國幣）</label>
+          <input type="number" step="0.0001" id="newTripRate" value="0.215">
+        </div>
+        <div>
+          <label>總預算（當地幣）</label>
+          <input type="number" id="newTripBudget" value="150000">
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>出發日期</label>
+          <input type="date" id="newTripStart">
+        </div>
+        <div>
+          <label>回程日期</label>
+          <input type="date" id="newTripEnd">
+        </div>
+      </div>
+      <label>行程表網址（外接連結，選填）</label>
+      <input type="url" id="newTripUrl" placeholder="https://...">
+      <div class="row-2" style="margin-top:16px;">
+        <button class="btn-ghost" onclick="closeNewTripModal()">取消</button>
+        <button class="btn-primary" onclick="createTrip()">建立旅程</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 後端與本機儲存設定 =================
+    
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyiuhw62UFeD2OJw9Q8HnYsGS_8xsQ4M5kaWrQGWH-YyRobgG3T8SYyY_v6Iue8ix_S/exec'; // APPS_SCRIPT_exec_網址
+    const DATA_KEY = 'trip_ledger_data_v1';
+    const QUEUE_KEY = 'travel_pending_sync_queue';
+    const PWD_KEY = 'travel_app_pwd';
+
+    const CATEGORIES = [
+      { name: '餐飲', color: '#f97316' },
+      { name: '交通', color: '#2563eb' },
+      { name: '住宿', color: '#8b5cf6' },
+      { name: '購物', color: '#ec4899' },
+      { name: '門票', color: '#14b8a6' },
+      { name: '其他', color: '#64748b' }
+    ];
+    const PAYMENTS = ['現金', '信用卡', '電子支付', 'SUICA'];
+
+    let trips = [];
+    let expenses = [];
+    let currentTripId = '';
+    let selectedCategory = '餐飲';
+    let selectedPayment = '現金';
+    let filterCategory = '全部';
+    let appPassword = localStorage.getItem(PWD_KEY) || '';
+    let isSyncing = false;
+
+    // 註冊 Service Worker（支援離線開啟網頁）
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // 禁止所有數字輸入框使用滑鼠滾輪調整數值
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('input[type="number"]').forEach(el => {
+        el.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          el.blur();
+        }, { passive: false });
+      });
+
+      loadLocalData();
+      initChoiceButtons();
+      document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+
+      if (appPassword) {
+        unlockApp();
+        if (navigator.onLine) pullFromCloud();
+      }
+    });
+
+    // ================= 密碼登入與離線同步 =================
+    async function handleLogin() {
+      const input = document.getElementById('pwdInput').value.trim();
+      const errEl = document.getElementById('loginErr');
+      if (!input) { errEl.textContent = '請輸入密碼'; return; }
+
+      if (SCRIPT_URL.includes('請貼上')) {
+        errEl.textContent = '尚未填入 Apps Script SCRIPT_URL';
+        return;
+      }
+
+      errEl.textContent = '驗證中...';
+      try {
+        const res = await fetch(`${SCRIPT_URL}?password=${encodeURIComponent(input)}`);
+        const json = await res.json();
+        if (!json.ok) {
+          errEl.textContent = json.error || '密碼錯誤';
+          return;
+        }
+        appPassword = input;
+        localStorage.setItem(PWD_KEY, input);
+        if (Array.isArray(json.trips) && json.trips.length > 0) {
+          trips = json.trips;
+          expenses = json.expenses || [];
+          currentTripId = trips[0].id;
+          saveLocalData();
+        }
+        unlockApp();
+      } catch (err) {
+        errEl.textContent = '無法連線至伺服器，請確認網路狀態';
+      }
+    }
+
+    function unlockApp() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appContent').style.display = 'block';
+      updateSyncBadge();
+      renderAll();
+    }
+
+    function logoutApp() {
+      localStorage.removeItem(PWD_KEY);
+      appPassword = '';
+      location.reload();
+    }
+
+    function loadLocalData() {
+      const raw = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+      if (raw && Array.isArray(raw.trips) && raw.trips.length > 0) {
+        trips = raw.trips;
+        expenses = raw.expenses || [];
+        currentTripId = raw.currentTripId || trips[0].id;
+      } else {
+        // 預設一筆初始旅程，避免畫面空白
+        trips = [{
+          id: 'T' + Date.now(),
+          name: '我的第一趟旅程',
+          currency: 'JPY',
+          homeCurrency: 'TWD',
+          rate: 0.215,
+          budget: 150000,
+          startDate: new Date().toISOString().slice(0, 10),
+          endDate: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10),
+          itineraryUrl: '',
+          status: '進行中'
+        }];
+        expenses = [];
+        currentTripId = trips[0].id;
+      }
+    }
+
+    function saveLocalData() {
+      localStorage.setItem(DATA_KEY, JSON.stringify({ trips, expenses, currentTripId }));
+    }
+
+    function getPendingQueue() {
+      return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    }
+
+    function savePendingQueue(q) {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+      updateSyncBadge();
+    }
+
+    function enqueueAction(op, data) {
+      const q = getPendingQueue();
+      q.push({ queueId: 'Q' + Date.now() + Math.random().toString(36).slice(2, 6), op, data });
+      savePendingQueue(q);
+      if (navigator.onLine) flushSyncQueue();
+    }
+
+    async function flushSyncQueue() {
+      if (isSyncing || !navigator.onLine || !appPassword || SCRIPT_URL.includes('請貼上')) return;
+      const queue = getPendingQueue();
+      if (queue.length === 0) return;
+
+      isSyncing = true;
+      updateSyncBadge('同步中');
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ password: appPassword, op: 'batchSync', queue })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          const done = json.processedIds || [];
+          savePendingQueue(getPendingQueue().filter(item => !done.includes(item.queueId)));
+        }
+      } catch (err) {
+        console.warn('暫時離線，保留佇列：', err);
+      } finally {
+        isSyncing = false;
+        updateSyncBadge();
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!navigator.onLine || !appPassword || SCRIPT_URL.includes('請貼上')) return;
+      if (getPendingQueue().length > 0) await flushSyncQueue();
+      try {
+        const res = await fetch(`${SCRIPT_URL}?password=${encodeURIComponent(appPassword)}`);
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.trips) && json.trips.length > 0) {
+          trips = json.trips;
+          expenses = json.expenses || [];
+          if (!trips.some(t => t.id === currentTripId)) currentTripId = trips[0].id;
+          saveLocalData();
+          renderAll();
+        }
+      } catch (err) {}
+    }
+
+    function updateSyncBadge(custom) {
+      const el = document.getElementById('syncBadge');
+      if (!el) return;
+      const count = getPendingQueue().length;
+      if (custom) {
+        el.textContent = custom;
+        el.className = 'sync-badge';
+      } else if (!navigator.onLine) {
+        el.textContent = `離線(${count})`;
+        el.className = 'sync-badge offline';
+      } else if (count > 0) {
+        el.textContent = `待同步(${count})`;
+        el.className = 'sync-badge offline';
+      } else {
+        el.textContent = '已同步';
+        el.className = 'sync-badge ok';
+      }
+    }
+
+    window.addEventListener('online', () => { flushSyncQueue(); pullFromCloud(); });
+    window.addEventListener('offline', () => updateSyncBadge());
+
+    // ================= 介面渲染 =================
+    function getCurrentTrip() {
+      return trips.find(t => t.id === currentTripId) || trips[0];
+    }
+
+    function fmt(n) {
+      return Math.round(Number(n) || 0).toLocaleString();
+    }
+
+    function calcDayLabel(dateStr, startStr) {
+      if (!dateStr || !startStr) return 'Day 1';
+      const diff = Math.floor((new Date(dateStr) - new Date(startStr)) / 86400000) + 1;
+      return diff >= 1 ? `Day ${diff}` : '行前';
+    }
+
+    function switchPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      if (page === 'settings') fillSettingsForm();
+    }
+
+    function switchTrip(tripId) {
+      currentTripId = tripId;
+      saveLocalData();
+      renderAll();
+    }
+
+    function initChoiceButtons() {
+      const catEl = document.getElementById('catChoices');
+      catEl.innerHTML = CATEGORIES.map(c =>
+        `<button type="button" class="choice-btn ${c.name === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c.name}')">${c.name}</button>`
+      ).join('');
+
+      const payEl = document.getElementById('payChoices');
+      payEl.innerHTML = PAYMENTS.map(p =>
+        `<button type="button" class="choice-btn ${p === 'SUICA' ? 'suica' : ''} ${p === selectedPayment ? 'active' : ''}" onclick="selectPayment('${p}')">${p}</button>`
+      ).join('');
+    }
+
+    function selectCategory(name) { selectedCategory = name; initChoiceButtons(); }
+    function selectPayment(name) { selectedPayment = name; initChoiceButtons(); }
+
+    function renderAll() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+
+      // 頂部旅程選單
+      document.getElementById('tripSelect').innerHTML = trips.map(t =>
+        `<option value="${t.id}" ${t.id === currentTripId ? 'selected' : ''}>${t.name}</option>`
+      ).join('');
+
+      // 記帳幣別選單
+      document.getElementById('expCurrency').innerHTML = `
+        <option value="${trip.currency}">${trip.currency}</option>
+        <option value="${trip.homeCurrency}">${trip.homeCurrency}</option>
+      `;
+
+      const tripExps = expenses.filter(e => e.tripId === trip.id);
+      const spent = tripExps.reduce((sum, e) => sum + (Number(e.amountInMain) || 0), 0);
+      const remain = (Number(trip.budget) || 0) - spent;
+      const pct = trip.budget > 0 ? Math.min(100, (spent / trip.budget) * 100) : 0;
+
+      // 總覽：預算卡片
+      const today = new Date().toISOString().slice(0, 10);
+      const totalDays = Math.max(1, Math.floor((new Date(trip.endDate) - new Date(trip.startDate)) / 86400000) + 1);
+      const daysLeft = Math.max(1, Math.floor((new Date(trip.endDate) - new Date(today)) / 86400000) + 1);
+      const perDay = remain > 0 ? Math.floor(remain / Math.min(totalDays, daysLeft)) : 0;
+
+      document.getElementById('budgetCard').innerHTML = `
+        <div class="money-sub">剩餘預算（${trip.currency}）</div>
+        <div class="money-big" style="color:${remain < 0 ? 'var(--danger)' : 'var(--text)'}">${fmt(remain)}</div>
+        <div class="money-sub">約 ${trip.homeCurrency} ${fmt(remain * trip.rate)}</div>
+        <div class="progress-bg"><div class="progress-fill ${remain < 0 ? 'over' : ''}" style="width:${pct}%"></div></div>
+        <div class="stats-row">
+          <div class="stat-box">已花費<br><strong>${fmt(spent)}</strong> ${trip.currency}</div>
+          <div class="stat-box">建議每日上限<br><strong>${fmt(perDay)}</strong> ${trip.currency}</div>
+        </div>
+      `;
+
+      // 總覽：行程表外接連結卡片
+      const itiEl = document.getElementById('itineraryCard');
+      if (trip.itineraryUrl) {
+        itiEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>行程表</strong>
+          <a href="${trip.itineraryUrl}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">開啟行程表 ↗</a>
+        </div>`;
+      } else {
+        itiEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="money-sub">尚未設定外部行程表網址</span>
+          <button class="btn-ghost btn-sm" onclick="switchPage('settings')">前往設定</button>
+        </div>`;
+      }
+
+      // 總覽：分類佔比
+      document.getElementById('catChart').innerHTML = CATEGORIES.map(c => {
+        const catSum = tripExps.filter(e => e.category === c.name).reduce((s, e) => s + Number(e.amountInMain || 0), 0);
+        const catPct = spent > 0 ? Math.round((catSum / spent) * 100) : 0;
+        return `<div class="cat-bar-row">
+          <div class="cat-bar-label"><span>${c.name}</span><span>${fmt(catSum)} (${catPct}%)</span></div>
+          <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${catPct}%;background:${c.color};"></div></div>
+        </div>`;
+      }).join('');
+
+      // 明細：篩選列
+      const filters = ['全部', ...CATEGORIES.map(c => c.name)];
+      document.getElementById('filterRow').innerHTML = filters.map(f =>
+        `<button class="filter-chip ${f === filterCategory ? 'active' : ''}" onclick="filterCategory='${f}';renderAll();">${f}</button>`
+      ).join('');
+
+      // 明細：分天列表
+      const filtered = tripExps
+        .filter(e => filterCategory === '全部' || e.category === filterCategory)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''));
+
+      const groups = {};
+      filtered.forEach(e => {
+        const k = e.date || '未指定日期';
+        if (!groups[k]) groups[k] = [];
+        groups[k].push(e);
+      });
+
+      const listEl = document.getElementById('expenseList');
+      const keys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      if (keys.length === 0) {
+        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">目前還沒有花費紀錄</div>`;
+      } else {
+        listEl.innerHTML = keys.map(date => {
+          const items = groups[date];
+          const daySum = items.reduce((s, e) => s + Number(e.amountInMain || 0), 0);
+          const dayLabel = calcDayLabel(date, trip.startDate);
+          return `<div class="card">
+            <div class="day-header"><span>${date}（${dayLabel}）</span><span>${fmt(daySum)} ${trip.currency}</span></div>
+            ${items.map(e => `
+              <div class="exp-item">
+                <div style="flex:1;">
+                  <div><strong>${e.title || e.category}</strong></div>
+                  <div>
+                    <span class="badge">${e.category}</span>
+                    <span class="badge ${e.payment === 'SUICA' ? 'suica' : ''}">${e.payment}</span>
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div><strong>${fmt(e.amount)}</strong> ${e.currency}</div>
+                  <button class="btn-danger btn-sm" style="padding:3px 8px;margin-top:4px;" onclick="deleteExpense('${e.id}')">刪除</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+        }).join('');
+      }
+
+      fillSettingsForm();
+      updateConvertPreview();
+    }
+
+    function updateConvertPreview() {
+      const trip = getCurrentTrip();
+      const amount = Number(document.getElementById('expAmount').value) || 0;
+      const cur = document.getElementById('expCurrency').value || trip.currency;
+      const el = document.getElementById('convertPreview');
+      if (amount <= 0) { el.textContent = ''; return; }
+      if (cur === trip.currency) {
+        el.textContent = `折合約 ${trip.homeCurrency} ${fmt(amount * trip.rate)}`;
+      } else {
+        const inMain = trip.rate > 0 ? amount / trip.rate : 0;
+        el.textContent = `折合約 ${trip.currency} ${fmt(inMain)}`;
+      }
+    }
+
+    // ================= 記帳／刪除操作 =================
+    function submitExpense() {
+      const trip = getCurrentTrip();
+      const amount = Number(document.getElementById('expAmount').value);
+      if (!amount || amount <= 0) { alert('請輸入正確的消費金額'); return; }
+
+      const date = document.getElementById('expDate').value || new Date().toISOString().slice(0, 10);
+      const currency = document.getElementById('expCurrency').value || trip.currency;
+      const title = document.getElementById('expTitle').value.trim() || selectedCategory;
+      const amountInMain = currency === trip.currency ? amount : (trip.rate > 0 ? amount / trip.rate : 0);
+
+      const newExp = {
+        id: 'E' + Date.now(),
+        tripId: trip.id,
+        date,
+        dayLabel: calcDayLabel(date, trip.startDate),
+        category: selectedCategory,
+        title,
+        amount,
+        currency,
+        amountInMain: Math.round(amountInMain * 100) / 100,
+        payment: selectedPayment
+      };
+
+      expenses.push(newExp);
+      saveLocalData();
+      enqueueAction('addExpense', newExp);
+
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expTitle').value = '';
+      updateConvertPreview();
+      renderAll();
+      switchPage('overview');
+    }
+
+    function deleteExpense(id) {
+      if (!confirm('確定要刪除這筆花費嗎？')) return;
+      const target = expenses.find(e => e.id === id);
+      expenses = expenses.filter(e => e.id !== id);
+      saveLocalData();
+      enqueueAction('deleteExpense', { id, tripId: target ? target.tripId : currentTripId });
+      renderAll();
+    }
+
+    // ================= 旅程管理 =================
+    function openNewTripModal() {
+      document.getElementById('newTripStart').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('newTripEnd').value = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
+      document.getElementById('newTripModal').classList.add('show');
+    }
+    function closeNewTripModal() {
+      document.getElementById('newTripModal').classList.remove('show');
+    }
+
+    function createTrip() {
+      const name = document.getElementById('newTripName').value.trim();
+      if (!name) { alert('請輸入旅遊名稱'); return; }
+      const newTrip = {
+        id: 'T' + Date.now(),
+        name,
+        currency: document.getElementById('newTripCurrency').value.trim().toUpperCase() || 'JPY',
+        homeCurrency: document.getElementById('newTripHome').value.trim().toUpperCase() || 'TWD',
+        rate: Number(document.getElementById('newTripRate').value) || 1,
+        budget: Number(document.getElementById('newTripBudget').value) || 0,
+        startDate: document.getElementById('newTripStart').value,
+        endDate: document.getElementById('newTripEnd').value,
+        itineraryUrl: document.getElementById('newTripUrl').value.trim(),
+        status: '進行中'
+      };
+      trips.push(newTrip);
+      currentTripId = newTrip.id;
+      saveLocalData();
+      enqueueAction('upsertTrip', newTrip);
+
+      document.getElementById('newTripName').value = '';
+      document.getElementById('newTripUrl').value = '';
+      closeNewTripModal();
+      renderAll();
+      switchPage('overview');
+    }
+
+    function fillSettingsForm() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      document.getElementById('setTripName').value = trip.name || '';
+      document.getElementById('setCurrency').value = trip.currency || 'JPY';
+      document.getElementById('setHomeCurrency').value = trip.homeCurrency || 'TWD';
+      document.getElementById('setRate').value = trip.rate || 1;
+      document.getElementById('setBudget').value = trip.budget || 0;
+      document.getElementById('setStartDate').value = trip.startDate || '';
+      document.getElementById('setEndDate').value = trip.endDate || '';
+      document.getElementById('setItineraryUrl').value = trip.itineraryUrl || '';
+    }
+
+    function saveTripSettings() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      trip.name = document.getElementById('setTripName').value.trim() || trip.name;
+      trip.currency = document.getElementById('setCurrency').value.trim().toUpperCase() || 'JPY';
+      trip.homeCurrency = document.getElementById('setHomeCurrency').value.trim().toUpperCase() || 'TWD';
+      trip.rate = Number(document.getElementById('setRate').value) || 1;
+      trip.budget = Number(document.getElementById('setBudget').value) || 0;
+      trip.startDate = document.getElementById('setStartDate').value;
+      trip.endDate = document.getElementById('setEndDate').value;
+      trip.itineraryUrl = document.getElementById('setItineraryUrl').value.trim();
+
+      saveLocalData();
+      enqueueAction('upsertTrip', trip);
+      renderAll();
+      alert('已儲存設定');
+    }
+
+    function deleteCurrentTrip() {
+      if (trips.length <= 1) { alert('至少需要保留一趟旅程'); return; }
+      const trip = getCurrentTrip();
+      if (!confirm(`確定要刪除「${trip.name}」以及其所有花費紀錄嗎？`)) return;
+      trips = trips.filter(t => t.id !== trip.id);
+      expenses = expenses.filter(e => e.tripId !== trip.id);
+      currentTripId = trips[0].id;
+      saveLocalData();
+      enqueueAction('deleteTrip', { id: trip.id });
+      renderAll();
+      switchPage('overview');
+    }
+  </script>
+</body>
+</html>
