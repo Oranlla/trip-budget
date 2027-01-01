@@ -20,6 +20,9 @@
       --accent-dark: #637860; /* 深抹茶綠（hover） */
       --warm: #c87d55;        /* 焦糖橘棕（次強調色／刪除或警示） */
       --chip-bg: #f1e9db;     /* 標籤與分類按鈕底色 */
+      --primary: #7a9176;   /* 對應你的抹茶綠按鈕 */
+      --danger: #c87d55;    /* 對應你的焦糖橘棕警示/刪除色 */
+      --suica: #4f772d;     /* 電子票證標籤色 */
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -136,6 +139,8 @@
     label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
     input[type="text"], input[type="number"], input[type="date"], input[type="url"], select {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -183,7 +188,7 @@
     .filter-chip {
       padding: 6px 12px;
       border-radius: 999px;
-      background: #e2e8f0;
+      background: var(--chip-bg);
       color: var(--text);
       font-size: 0.82rem;
       white-space: nowrap;
@@ -221,7 +226,7 @@
     /* 分類佔比條 */
     .cat-bar-row { margin-bottom: 8px; font-size: 0.85rem; }
     .cat-bar-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
-    .cat-bar-bg { height: 7px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .cat-bar-bg { height: 7px; background: #efe6d8; border-radius: 999px; overflow: hidden; }
     .cat-bar-fill { height: 100%; border-radius: 999px; }
 
     /* 底部純文字導覽列 */
@@ -267,7 +272,15 @@
       max-height: 90vh;
       overflow-y: auto;
     }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* 讓兩欄 Grid 允許子元素縮小至小於預設寬度 */
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .row-2 > div {
+      min-width: 0;
+    }
     /* ================= 電腦版寬螢幕響應式優化 (900px 以上) ================= */
     @media (min-width: 1000px) {
       html {
