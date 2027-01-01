@@ -651,7 +651,7 @@
         if (Array.isArray(json.trips) && json.trips.length > 0) {
           trips = json.trips;
           expenses = json.expenses || [];
-          currentTripId = trips[0].id;
+          currentTripId = trips[trips.length - 1].id;
           saveLocalData();
         }
         unlockApp();
