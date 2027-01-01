@@ -240,6 +240,7 @@
       text-align: right;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
+      margin-left: 4px;
     }
     .cat-bar-bg { height: 7px; background: #efe6d8; border-radius: 999px; overflow: hidden; }
     .cat-bar-fill { height: 100%; border-radius: 999px; }
@@ -936,11 +937,12 @@
         const catSumMain = tripExps.filter(e => e.category === c.name).reduce((s, e) => s + Number(e.amountInMain || 0), 0);
         const catPct = spent > 0 ? Math.round((catSumMain / spent) * 100) : 0;
         const displaySum = isHome ? catSumMain * (Number(trip.rate) || 1) : catSumMain;
+        const pctText = String(catPct).padStart(2, '0'); // 固定補零成兩位數，如 5 → "05"
         return `<div class="cat-bar-row">
           <div class="cat-bar-label">
             <span>${c.name}</span>
             <span class="cat-amt">${displayCur} ${fmt(displaySum)}</span>
-            <span class="cat-pct">(${catPct}%)</span>
+            <span class="cat-pct">(${pctText}%)</span>
           </div>
           <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${catPct}%;background:${c.color};"></div></div>
         </div>`;
