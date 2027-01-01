@@ -257,6 +257,9 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     /* ================= 電腦版寬螢幕響應式優化 (900px 以上) ================= */
     @media (min-width: 900px) {
+      html {
+        font-size: 20px; /* 預設為 16px，可視喜好微調為 18px ~ 20px */
+      }
       body {
         padding-bottom: 32px;
       }
@@ -351,7 +354,7 @@
     <header class="topbar">
       <select id="tripSelect" onchange="switchTrip(this.value)"></select>
       <span id="syncBadge" class="sync-badge">本機</span>
-      <button class="btn-primary btn-sm" onclick="openNewTripModal()">＋ 新增</button>
+      <button class="btn-primary btn-sm" onclick="openNewTripModal()">＋ 新增旅程</button>
     </header>
 
     <main class="container">
@@ -394,6 +397,8 @@
           <div id="payChoices" class="grid-4"></div>
 
           <button class="btn-accent" style="width:100%;margin-top:16px;" onclick="submitExpense()">新增這筆花費</button>
+          <div id="addSuccessMsg" style="color:#15803d;font-size:0.88rem;font-weight:600;text-align:center;margin-top:8px;min-height:1.2em;"></div>
+          
         </div>
       </section>
 
@@ -921,7 +926,12 @@
       document.getElementById('expTitle').value = '';
       updateConvertPreview();
       renderAll();
-      switchPage('overview');
+
+      // 停留在記帳頁面並顯示成功提示（2 秒後自動清除）
+      const msgEl = document.getElementById('addSuccessMsg');
+      if (msgEl) {
+        msgEl.textContent = `已新增：${title}（${fmt(amount)} ${currency}）`;
+        setTimeout(() => { msgEl.textContent = ''; }, 2000);
     }
 
     function deleteExpense(id) {
